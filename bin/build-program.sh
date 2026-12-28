@@ -19,11 +19,18 @@ if [ -z "$1" ]; then
 fi
 
 if [ -n "${INTEROP_CALLS:-}" ]; then
-    printf '@launched\ttests.results_per_test\tprograms.stdout\n' > "${INTEROP_CALLS}"
+    printf '@launched\ttests.results_per_test\tprograms.stdout\tprograms.stdout_per_line\n' > "${INTEROP_CALLS}"
 fi
+
+runner_dir=$(cd "$(dirname "$0")/.." && pwd)
+support_dir="${runner_dir}/program-support"
 
 cd "$1" || exit 1
 
 # -g keeps each instruction's line number in the program.
 # A static program needs no Arm64 libraries when it runs.
-exec aarch64-linux-gnu-gcc -g -Wall -Wextra -static -o program *.s *.c
+# The student's calls to printf, puts, putchar and write go to program-support/worlds_stdout.c,
+# which sends what they print to the caller with the line of the call.
+exec aarch64-linux-gnu-gcc -g -Wall -Wextra -static \
+    -Wl,--wrap=printf,--wrap=puts,--wrap=putchar,--wrap=write \
+    -o program *.s *.c "${support_dir}/worlds_stdout.o"

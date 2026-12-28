@@ -1,0 +1,8 @@
+@launched	tests.results_per_test	programs.stdout	programs.stdout_per_line
+program_started	0
+@stdout_written	15	one 1\n
+@stdout_written	18	two\tlines\nand a back\\slash\n
+@stdout_written	20	q
+move	21
+@stdout_written	24	!\n
+@stdout_written	29	written\n
