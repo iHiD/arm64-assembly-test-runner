@@ -75,7 +75,8 @@ The tracer sends `@line_started` for each line, after `@variable_changed` for ea
 
 - **Registers.** `shown_registers` at the top of `program-support/worlds_trace.c` lists the registers that are sent: `x0` to `x28` and the flags.
   `x29`, `x30` and `sp` are left out, because they change on every call and return.
-  If a line names a register as `wN`, its change is sent as `wN` with the 32-bit value. Otherwise it is sent as `xN` with the 64-bit value.
+  If a line names a register as `wN`, its change is sent as `wN` with the 32-bit value.
+  Otherwise it is sent as `xN` with the 64-bit value.
   Values are signed decimal numbers.
 - **Flags.** A line that sets the flags, such as `cmp`, sends them as `flags`, with a letter for each flag that is set (`N---`, `-ZC-`), if they differ from the last flags sent.
 - **Calls out of `main.s`.** A call into C (`bl move`, `bl puts`, `blr`, or a `svc`) changes `x0` to `x18` and the flags as it likes.
