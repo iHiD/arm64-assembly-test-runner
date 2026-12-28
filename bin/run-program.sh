@@ -12,6 +12,8 @@
 
 # Output:
 # The program's output, error output and exit code.
+# If the program crashes, the script also sends an error_raised event to the caller,
+# then an error_frame_added event for each place in main.s that was running.
 
 # Example:
 # INTEROP_CALLS=/tmp/calls INTEROP_REPLIES=/tmp/replies ./bin/run-program.sh path/to/program/folder/
@@ -25,8 +27,10 @@ fi
 # the pipe until it closes also reads the program's calls.
 if [ -n "${INTEROP_CALLS:-}" ]; then
     exec 9> "${INTEROP_CALLS}"
-    printf '@launched\ttests.results_per_test\tprograms.stdout\n' >&9
+    printf '@launched\ttests.results_per_test\tprograms.stdout\tprograms.structured_errors\n' >&9
 fi
+
+runner_dir=$(cd "$(dirname "$0")/.." && pwd)
 
 cd "$1" || exit 1
 
@@ -35,7 +39,18 @@ if [ ! -x program ]; then
     exit 1
 fi
 
+crash_report=$(mktemp)
+trap 'rm "${crash_report}"; exit 143' TERM
+
 if [ "$(uname -m)" = aarch64 ]; then
-    exec ./program
+    PROGRAM_CRASH_REPORT="${crash_report}" ./program
+else
+    PROGRAM_CRASH_REPORT="${crash_report}" qemu-aarch64 ./program
 fi
-exec qemu-aarch64 ./program
+exit_code=$?
+
+if [ -s "${crash_report}" ]; then
+    "${runner_dir}/bin/program-errors.sh" crash . "${crash_report}"
+fi
+rm "${crash_report}"
+exit "${exit_code}"

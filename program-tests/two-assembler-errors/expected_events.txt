@@ -1,0 +1,3 @@
+@launched	tests.results_per_test	programs.stdout	programs.structured_errors
+@error_raised	compile	5		unexpected characters following instruction at operand 2 -- `mov w0,w1,w2'	file	main.s	raw	main.s:5: Error: unexpected characters following instruction at operand 2 -- `mov w0,w1,w2'
+@error_raised	compile	7		unknown mnemonic `jump' -- `jump solution'	file	main.s	raw	main.s:7: Error: unknown mnemonic `jump' -- `jump solution'
