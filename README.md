@@ -59,6 +59,42 @@ The program inherits them, and its library uses them to send each call to the ca
 The program's output, error output and exit code are its own.
 
 `bin/build-program.sh` and `bin/run-program.sh` each start by sending one line on the calls pipe, which names the runner's features: `@launched`, then `tests.results_per_test` and `programs.stdout`, separated by tabs.
+`bin/run-program.sh` adds `programs.executed_lines` when the build has added it.
+
+### Executed lines
+
+Once the student's code has built, `bin/build-program.sh` builds the program again from a copy of `main.s` in `.worlds/main.s`, written by `bin/trace_lines.awk`.
+The copy has `__worlds_line <line>;` in front of each instruction, after the line's labels, so no line moves:
+
+```
+loop:   __worlds_line 14; bl      can_move
+```
+
+The macro (`program-support/worlds_trace.inc`) calls `program-support/worlds_trace_entry.s`, which saves every register, the flags and the vector registers, calls the tracer in `program-support/worlds_trace.c`, and puts them all back.
+The tracer sends `@line_started` for each line, after `@variable_changed` for each register and data label that the line before it changed.
+
+- **Registers.** `shown_registers` at the top of `program-support/worlds_trace.c` lists the registers that are sent: `x0` to `x28` and the flags.
+  `x29`, `x30` and `sp` are left out, because they change on every call and return.
+  If a line names a register as `wN`, its change is sent as `wN` with the 32-bit value. Otherwise it is sent as `xN` with the 64-bit value.
+  Values are signed decimal numbers.
+- **Flags.** A line that sets the flags, such as `cmp`, sends them as `flags`, with a letter for each flag that is set (`N---`, `-ZC-`), if they differ from the last flags sent.
+- **Calls out of `main.s`.** A call into C (`bl move`, `bl puts`, `blr`, or a `svc`) changes `x0` to `x18` and the flags as it likes.
+  So after one, only its result is sent: nothing for a world function that returns `void`, `w0` for one that returns a number or a boolean, and `x0` for anything else.
+  `bin/world_results.awk` reads what each function returns from the program's `.c` files.
+- **Calls inside `main.s`.** A change made in a function the student wrote is sent with that function's line.
+- **Data labels.** A label in a data section with numbers after it, such as `counter: .word 0`, is compared after each line too, and sent by its name.
+  A label with several numbers is sent as a list (`{1, 2, 3}`).
+  `.byte`, `.hword`, `.word`, `.quad` and their other names, `.float`, `.double`, and `.skip` of 1, 2, 4 or 8 bytes are read.
+- **A line limit.** After 10,000 lines the tracer sends `@lines_stopped` and no more lines or changes.
+- **A fallback.** If the copy doesn't build, the build keeps the program built from the student's code, and leaves `programs.executed_lines` out of `@launched`.
+  The build lists the features it added in `program.features`, and `bin/run-program.sh` reads them.
+
+Events wait in a buffer, which the tracer sends before each line that calls out of `main.s`, so the caller reads lines and calls in the order they happened.
+
+Only `main.s` is traced.
+The macro adds 16 bytes before each instruction line, so code that jumps into a table of instructions with a fixed stride will land in the wrong place.
+The macro also uses the 16 bytes below `sp`, so data kept below `sp` will be lost.
+Stores to the stack aren't sent.
 
 `./bin/run-tests-in-docker.sh` also runs `bin/run-program-tests.sh`, which builds and runs the programs in `program-tests/` with a stand-in for the caller.
 

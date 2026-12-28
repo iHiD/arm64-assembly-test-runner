@@ -1,0 +1,67 @@
+@launched	tests.results_per_test	programs.stdout	programs.executed_lines
+program_started	0
+@line_started	11
+@line_started	12
+@line_started	13
+@variable_changed	13	w19	0
+@line_started	14
+can_move	14
+@variable_changed	14	w0	1
+@line_started	15
+@line_started	16
+move	16
+@line_started	17
+@variable_changed	17	w0	0
+@line_started	18
+@line_started	32
+@line_started	33
+@line_started	19
+@variable_changed	19	w19	1
+@line_started	20
+@variable_changed	20	flags	N---
+@line_started	14
+can_move	14
+@variable_changed	14	w0	1
+@line_started	15
+@line_started	16
+move	16
+@line_started	17
+@variable_changed	17	w0	1
+@line_started	18
+@line_started	32
+@variable_changed	32	w0	2
+@line_started	33
+@line_started	19
+@variable_changed	19	w19	2
+@line_started	20
+@variable_changed	20	flags	N---
+@line_started	14
+can_move	14
+@variable_changed	14	w0	1
+@line_started	15
+@line_started	16
+move	16
+@line_started	17
+@variable_changed	17	w0	2
+@line_started	18
+@line_started	32
+@variable_changed	32	w0	4
+@line_started	33
+@line_started	19
+@variable_changed	19	w19	3
+@line_started	20
+@variable_changed	20	flags	-ZC-
+@line_started	22
+@variable_changed	22	x1	4849664
+@line_started	23
+@variable_changed	23	x1	4849728
+@line_started	24
+@variable_changed	24	counter	3
+@line_started	25
+@variable_changed	25	x2	5
+@line_started	26
+@variable_changed	26	pair	{1, 5}
+@line_started	27
+@variable_changed	27	x19	5
+@line_started	28
+@line_started	29
