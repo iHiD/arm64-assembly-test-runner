@@ -1,6 +1,13 @@
-@launched	tests.results_per_test	programs.stdout	programs.structured_errors
+@launched	tests.results_per_test	programs.stdout	programs.structured_errors	programs.stdout_per_line	programs.executed_lines
 program_started	0
+@line_started	5
+@line_started	6
+@line_started	7
 move	7
+@line_started	8
+@line_started	13
+@variable_changed	13	x0	0
+@line_started	14
 @error_raised	runtime	14	SIGSEGV	Segmentation fault at address 0x0	file	main.s
 @error_frame_added	14	main.s	read_nothing
 @error_frame_added	8	main.s	solution

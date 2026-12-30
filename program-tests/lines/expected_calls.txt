@@ -1,4 +1,4 @@
-@launched	tests.results_per_test	programs.stdout	programs.executed_lines
+@launched	tests.results_per_test	programs.stdout	programs.structured_errors	programs.stdout_per_line	programs.executed_lines
 program_started	0
 @line_started	11
 @line_started	12
@@ -62,6 +62,6 @@ move	16
 @line_started	26
 @variable_changed	26	pair	{1, 5}
 @line_started	27
-@variable_changed	27	x19	5
+@variable_changed	27	x19	6
 @line_started	28
 @line_started	29
