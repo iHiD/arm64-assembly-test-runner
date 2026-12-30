@@ -99,6 +99,11 @@ grep -q "main.s:5: Error" "${work_dir}/build-output" || {
     cat "${work_dir}/build-output"
     exit_code=1
 }
+grep -q "\.worlds" "${work_dir}/build-output" && {
+    echo "does-not-assemble: the build's output names the traced copy"
+    cat "${work_dir}/build-output"
+    exit_code=1
+}
 
 echo "does-not-assemble: a program that wasn't built doesn't run"
 run_program 'ok'
@@ -126,6 +131,27 @@ build_program program-tests/traced-copy-fails
 check "traced-copy-fails: build exit code" "${build_exit_code}" 0
 run_program 'ok'
 check "traced-copy-fails: calls" "$(tr '\n\t' ', ' < "${work_dir}/received")" "@launched tests.results_per_test programs.stdout,program_started 0,move 7,"
+
+echo "warning: the assembler's warning names main.s, and the lines are still sent"
+build_program program-tests/warning
+check "warning: build exit code" "${build_exit_code}" 0
+grep -q "^main\.s:5: Warning: the stack is not checked" "${work_dir}/build-output" || {
+    echo "warning: the build's output has no warning for line 5 of main.s"
+    cat "${work_dir}/build-output"
+    exit_code=1
+}
+check "warning: features" "$(cat "${work_dir}/program/program.features")" "programs.executed_lines"
+run_program 'ok'
+check "warning: calls" "$(tr '\n\t' ', ' < "${work_dir}/received")" "@launched tests.results_per_test programs.stdout programs.executed_lines,program_started 0,@line_started 6,@line_started 7,move 7,@line_started 8,@line_started 9,"
+
+echo "no-final-new-line: the assembler's warning names main.s, and the lines are still sent"
+build_program program-tests/no-final-new-line
+check "no-final-new-line: build exit code" "${build_exit_code}" 0
+check "no-final-new-line: build output" "$(cat "${work_dir}/build-output")" "main.s: Assembler messages:
+main.s: Warning: end of file not at end of a line; newline inserted"
+check "no-final-new-line: features" "$(cat "${work_dir}/program/program.features")" "programs.executed_lines"
+run_program 'ok'
+check "no-final-new-line: calls" "$(tr '\n\t' ', ' < "${work_dir}/received")" "@launched tests.results_per_test programs.stdout programs.executed_lines,program_started 0,@line_started 5,@line_started 6,move 6,@line_started 7,@line_started 8,"
 
 rm -r "${work_dir}"
 exit ${exit_code}

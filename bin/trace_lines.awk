@@ -24,6 +24,15 @@ BEGIN {
     split("byte 1 hword 2 short 2 2byte 2 word 4 int 4 long 4 4byte 4 quad 8 xword 8 dword 8 8byte 8 float 4 single 4 double 8", widths, " ")
     for (i = 1; i in widths; i += 2) width_of[widths[i]] = widths[i + 1]
     section = "text"
+
+    # The assembler warns when main.s doesn't end with a new line, and the copy always ends with one.
+    # Then the copy gets a warning of its own, so bin/build-program.sh builds the student's code too and shows its warning.
+    RS = "\001"
+    last = ""
+    while ((getline part < ARGV[1]) > 0) last = part
+    close(ARGV[1])
+    RS = "\n"
+    missing_new_line = last != "" && substr(last, length(last)) != "\n"
 }
 
 # The text of a line with its comments taken out, keeping the place of everything else.
@@ -258,4 +267,5 @@ END {
     print "        .word 0, 0, 0, 0"
     print ".section .rodata"
     for (i = 1; i <= data_count; i++) printf ".L__worlds_name_%d: .asciz \"%s\"\n", i, data_name[i]
+    if (missing_new_line) print ".warning \"main.s does not end with a new line\""
 }

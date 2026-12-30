@@ -63,7 +63,7 @@ The program's output, error output and exit code are its own.
 
 ### Executed lines
 
-Once the student's code has built, `bin/build-program.sh` builds the program again from a copy of `main.s` in `.worlds/main.s`, written by `bin/trace_lines.awk`.
+`bin/build-program.sh` builds the program from a copy of `main.s` in `.worlds/main.s`, written by `bin/trace_lines.awk`.
 The copy has `__worlds_line <line>;` in front of each instruction, after the line's labels, so no line moves:
 
 ```
@@ -87,6 +87,10 @@ The tracer sends `@line_started` for each line, after `@variable_changed` for ea
   A label with several numbers is sent as a list (`{1, 2, 3}`).
   `.byte`, `.hword`, `.word`, `.quad` and their other names, `.float`, `.double`, and `.skip` of 1, 2, 4 or 8 bytes are read.
 - **A line limit.** After 10,000 lines the tracer sends `@lines_stopped` and no more lines or changes.
+- **Errors and warnings.** If the copy builds with no output from the assembler, compiler or linker, the student's code isn't built.
+  Otherwise the build builds the student's code as well, so every error and warning names the student's own lines of `main.s`.
+  A copy that built with warnings is still the program.
+  The assembler warns when `main.s` doesn't end with a new line, so the copy then has a `.warning` of its own, and the student's code is built to show the warning.
 - **A fallback.** If the copy doesn't build, the build keeps the program built from the student's code, and leaves `programs.executed_lines` out of `@launched`.
   The build lists the features it added in `program.features`, and `bin/run-program.sh` reads them.
 
