@@ -6,8 +6,7 @@
 # Usage:
 # program-errors.sh compile <build-output-file>
 #   Sends one event for each error from the assembler, the compiler or the linker.
-# program-errors.sh functions <program-dir>
-#   Writes program.functions, which names the function that each line of main.s is in.
+#   With - as the file, the build's output is read from standard input.
 # program-errors.sh crash <program-dir> <crash-report-file>
 #   Sends the signal that stopped the program, and the places in main.s that were running.
 #   program-support/worlds_errors.c writes the report.
@@ -146,7 +145,7 @@ crash_errors() {
         aarch64-linux-gnu-addr2line -e "${program_dir}/program" ${addresses} > "${places}" 2> /dev/null ||
             addr2line -e "${program_dir}/program" ${addresses} > "${places}" 2> /dev/null
     fi
-    touch "${program_dir}/program.functions"
+    functions "${program_dir}"
     awk "${escape}"'
     FILENAME == ARGV[1] { function_at[$1] = $2; next }
     FILENAME == ARGV[2] {
@@ -195,10 +194,9 @@ crash_errors() {
 
 case "$1" in
     compile) compile_errors "$2" ;;
-    functions) functions "$2" ;;
     crash) crash_errors "$2" "$3" ;;
     *)
-        echo "usage: bin/program-errors.sh compile <build-output-file> | functions <program-dir> | crash <program-dir> <crash-report-file>" >&2
+        echo "usage: bin/program-errors.sh compile <build-output-file> | crash <program-dir> <crash-report-file>" >&2
         exit 1
         ;;
 esac

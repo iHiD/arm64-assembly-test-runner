@@ -34,6 +34,7 @@ extern void __worlds_trace_flush(void) __attribute__((weak));
 
 extern char __executable_start[], etext[];
 
+static const char *report_path;
 static int report = -1;
 static char alternate_stack[65536];
 // Writing a frame record into this pipe tells whether it can be read, without a second crash.
@@ -122,6 +123,9 @@ static void on_crash(int number, siginfo_t *info, void *context)
    if (__worlds_trace_flush)
       __worlds_trace_flush();
 
+   // The report is made here, so a program that doesn't crash leaves no file for bin/run-program.sh to remove.
+   report = open(report_path, O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, 0600);
+
    for (size_t i = 0; i < sizeof signals / sizeof signals[0]; i++) {
       if (signals[i].number == number) {
          name = signals[i].name;
@@ -148,8 +152,8 @@ static void on_crash(int number, siginfo_t *info, void *context)
 
 __attribute__((constructor)) static void catch_crashes(void)
 {
-   const char *path = getenv("PROGRAM_CRASH_REPORT");
-   if (!path || (report = open(path, O_WRONLY | O_TRUNC | O_CLOEXEC)) < 0)
+   report_path = getenv("PROGRAM_CRASH_REPORT");
+   if (!report_path)
       return;
 
    if (pipe2(probe, O_CLOEXEC | O_NONBLOCK) < 0)

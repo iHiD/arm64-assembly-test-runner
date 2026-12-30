@@ -133,6 +133,7 @@ check "crash: build exit code" "${build_exit_code}" 0
 run_program 'ok'
 check "crash: exit code" "${program_exit_code}" 139
 diff "${work_dir}/received" program-tests/crash/expected_calls.txt || exit_code=1
+check "crash: crash reports left behind" "$(ls "${TMPDIR:-/tmp}" | grep -c '^program-crash\.')" 0
 
 echo "crash-in-library: a crash inside the C library is sent with the line that called it"
 build_program program-tests/crash-in-library

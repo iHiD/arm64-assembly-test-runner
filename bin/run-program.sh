@@ -30,7 +30,7 @@ if [ -n "${INTEROP_CALLS:-}" ]; then
     printf '@launched\ttests.results_per_test\tprograms.stdout\tprograms.structured_errors\n' >&9
 fi
 
-runner_dir=$(cd "$(dirname "$0")/.." && pwd)
+start_dir=$PWD
 
 cd "$1" || exit 1
 
@@ -39,8 +39,9 @@ if [ ! -x program ]; then
     exit 1
 fi
 
-crash_report=$(mktemp)
-trap 'rm "${crash_report}"; exit 143' TERM
+# program-support/worlds_errors.c writes the crash report only if the program crashes.
+crash_report="${TMPDIR:-/tmp}/program-crash.$$"
+trap 'if [ -e "${crash_report}" ]; then rm "${crash_report}"; fi; exit 143' TERM
 
 if [ "$(uname -m)" = aarch64 ]; then
     PROGRAM_CRASH_REPORT="${crash_report}" ./program
@@ -49,8 +50,11 @@ else
 fi
 exit_code=$?
 
-if [ -s "${crash_report}" ]; then
-    "${runner_dir}/bin/program-errors.sh" crash . "${crash_report}"
+if [ -e "${crash_report}" ]; then
+    if [ -s "${crash_report}" ]; then
+        runner_dir=$(cd "${start_dir}" && cd "$(dirname "$0")/.." && pwd)
+        "${runner_dir}/bin/program-errors.sh" crash . "${crash_report}"
+    fi
+    rm "${crash_report}"
 fi
-rm "${crash_report}"
 exit "${exit_code}"

@@ -31,15 +31,14 @@ cd "$1" || exit 1
 # -g keeps each instruction's line number in the program.
 # A static program needs no Arm64 libraries when it runs.
 # program-support/worlds_errors.c reports a crash, so bin/run-program.sh can send it as an error.
-build_output=$(mktemp)
-aarch64-linux-gnu-gcc -g -Wall -Wextra -static -o program *.s *.c "${support_dir}/worlds_errors.o" 2> "${build_output}"
+# The compiler's error output is kept in build_output, and its output goes to the script's output.
+{ build_output=$(aarch64-linux-gnu-gcc -g -Wall -Wextra -static -o program *.s *.c "${support_dir}/worlds_errors.o" 2>&1 >&3); } 3>&1
 exit_code=$?
-cat "${build_output}" >&2
+if [ -n "${build_output}" ]; then
+    printf '%s\n' "${build_output}" >&2
+fi
 
 if [ "${exit_code}" -ne 0 ]; then
-    "${runner_dir}/bin/program-errors.sh" compile "${build_output}"
-else
-    "${runner_dir}/bin/program-errors.sh" functions .
+    printf '%s\n' "${build_output}" | "${runner_dir}/bin/program-errors.sh" compile -
 fi
-rm "${build_output}"
 exit "${exit_code}"
