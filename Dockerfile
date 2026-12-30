@@ -30,4 +30,9 @@ RUN apt-get update \
 
 WORKDIR /opt/test-runner
 COPY . .
+
+# The runner's C files that bin/build-program.sh links into every program are compiled once, here.
+RUN for source in program-support/*.c; do \
+        aarch64-linux-gnu-gcc -c -g -O2 -Wall -Wextra -o "${source%.c}.o" "${source}" || exit 1; \
+    done
 ENTRYPOINT ["/opt/test-runner/bin/run.sh"]
