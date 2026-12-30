@@ -58,7 +58,7 @@ The caller sets `INTEROP_CALLS` and `INTEROP_REPLIES` to the paths of two named 
 The program inherits them, and its library uses them to send each call to the caller and read the reply.
 The program's output, error output and exit code are its own.
 
-`bin/build-program.sh` and `bin/run-program.sh` each start by sending one line on the calls pipe, which names the runner's features: `@launched`, then `tests.results_per_test` and `programs.stdout`, separated by tabs.
+`bin/build-program.sh` and `bin/run-program.sh` each start by sending one line on the calls pipe, which names the runner's features: `@launched`, then `tests.results_per_test`, `programs.stdout`, `programs.structured_errors` and `programs.stdout_per_line`, separated by tabs.
 `bin/run-program.sh` adds `programs.executed_lines` when the build has added it.
 
 ### Executed lines
@@ -100,6 +100,29 @@ Only `main.s` is traced.
 The macro adds 16 bytes before each instruction line, so code that jumps into a table of instructions with a fixed stride will land in the wrong place.
 The macro also uses the 16 bytes below `sp`, so data kept below `sp` will be lost.
 Stores to the stack aren't sent.
+
+### Errors
+
+If the program doesn't build, `bin/build-program.sh` sends an `@error_raised` event of kind `compile` for each error from the assembler, the compiler or the linker.
+An assembler error such as `main.s:5: Error: unknown mnemonic` gives the line and the message.
+A linker error such as `undefined reference to 'fly'` gives the line of the call when the linker knows it.
+The assembler gives no columns.
+
+If the program crashes, `program-support/worlds_errors.c` catches the signal and writes a report, and `bin/run-program.sh` sends an `@error_raised` event of kind `runtime`.
+Its type is the signal's name, such as `SIGSEGV`, and its line is the instruction in `main.s` that crashed.
+If the crash happened inside the C library, the line is the student's call into it.
+An `@error_frame_added` event follows for each function in `main.s` that was running, as far as the return address in `x30` and the frame records linked by `x29` show.
+A function is a label that the file makes global, gives the type `%function`, or calls with `bl`.
+The program then ends with 128 plus the signal's number, as a program killed by the signal does.
+Dividing by zero on Arm64 gives 0 and raises nothing.
+
+### Output
+
+The build links with `-Wl,--wrap=printf,--wrap=puts,--wrap=putchar,--wrap=write`, so the student's `bl printf` calls `__wrap_printf` in `program-support/worlds_stdout.c`.
+When one of these four functions prints to stdout, the program sends `@stdout_written`, the line of the call and the escaped text on the calls pipe, in place of the output.
+The line comes from the line tracer when the program traces its lines, and otherwise from `addr2line`, as a world call's does.
+A print from C code, or one made with a jump (`b puts`), is sent with an empty line.
+Other ways to print, such as `fputs` or a `write` system call made with `svc`, go to stdout as before.
 
 `./bin/run-tests-in-docker.sh` also runs `bin/run-program-tests.sh`, which builds and runs the programs in `program-tests/` with a stand-in for the caller.
 
